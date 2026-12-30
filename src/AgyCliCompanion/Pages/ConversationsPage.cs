@@ -13,6 +13,7 @@ internal sealed partial class ConversationsPage : ListPage
 
     public ConversationsPage()
     {
+        Id = "agy.conversations";
         Name = "Conversations";
         Title = "AGY Conversations";
         PlaceholderText = "Search conversations...";

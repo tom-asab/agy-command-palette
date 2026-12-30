@@ -9,6 +9,7 @@ internal sealed partial class ModelPickerPage : ListPage
 
     public ModelPickerPage()
     {
+        Id = "agy.models";
         Name = "Change Model";
         Title = "Select Model";
         PlaceholderText = "Search available models...";

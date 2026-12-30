@@ -13,6 +13,7 @@ internal sealed partial class AgyMainPage : DynamicListPage
     public AgyMainPage(UsagePage sharedUsagePage)
     {
         _usagePage = sharedUsagePage;
+        Id = "agy.main";
         Name = "AGY";
         Title = "AGY";
         PlaceholderText = "Type a prompt or search Quota, Conversations, Model...";

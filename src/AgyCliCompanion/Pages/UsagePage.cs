@@ -10,6 +10,7 @@ internal sealed partial class UsagePage : ListPage
 
     public UsagePage()
     {
+        Id = "agy.quota";
         Name = "Quota";
         Title = "AGY Quota";
         PlaceholderText = "Filter quota...";
