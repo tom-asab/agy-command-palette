@@ -8,6 +8,8 @@ namespace AgyCliCompanion;
 
 internal sealed record AgyModelOption(string Id, string Label, string ShortLabel);
 
+internal sealed record AgyModelsCache(List<AgyModelOption> Items, DateTime FetchedAt);
+
 internal sealed record AgyAskResult(
     bool Success,
     string Response,
@@ -63,6 +65,7 @@ internal static partial class AgyCliService
 
     private static readonly string UsageCachePath = Path.Combine(CacheDir, "usage.json");
     private static readonly string ConversationsCachePath = Path.Combine(CacheDir, "conversations.json");
+    private static readonly string ModelsCachePath = Path.Combine(CacheDir, "models.json");
     private static readonly string PrefsPath = Path.Combine(CacheDir, "prefs.json");
 
     private static readonly object EphemeralLock = new();
@@ -71,7 +74,7 @@ internal static partial class AgyCliService
 
     private static AgyUsageResult? _cachedUsage;
     private static AgyConversationsSummary? _cachedConversations;
-    private static List<AgyModelOption>? _cachedModels;
+    private static AgyModelsCache? _cachedModels;
     private static bool _diskCacheLoaded;
 
     private static string? _selectedModelId;
@@ -169,8 +172,23 @@ internal static partial class AgyCliService
         }
     }
 
-    public static IReadOnlyList<AgyModelOption> CachedOrFallbackModels =>
-        _cachedModels is { Count: > 0 } ? _cachedModels : FallbackModels;
+    public static IReadOnlyList<AgyModelOption> CachedOrFallbackModels
+    {
+        get
+        {
+            EnsureDiskCacheLoaded();
+            return _cachedModels is { Items.Count: > 0 } ? _cachedModels.Items : FallbackModels;
+        }
+    }
+
+    public static bool IsModelsCacheStale
+    {
+        get
+        {
+            EnsureDiskCacheLoaded();
+            return _cachedModels is null || _cachedModels.Items.Count == 0 || (DateTime.Now - _cachedModels.FetchedAt).TotalHours >= 24;
+        }
+    }
 
     public static string? FindAgyExecutable()
     {
@@ -292,28 +310,29 @@ internal static partial class AgyCliService
 
     public static async Task<IReadOnlyList<AgyModelOption>> GetAvailableModelsAsync(bool forceRefresh = false, CancellationToken ct = default)
     {
-        if (!forceRefresh && _cachedModels is { Count: > 0 })
+        EnsureDiskCacheLoaded();
+        if (!forceRefresh && !IsModelsCacheStale && _cachedModels is { Items.Count: > 0 })
         {
-            return _cachedModels;
+            return _cachedModels.Items;
         }
 
         if (!IsAgyAvailable())
         {
-            return FallbackModels;
+            return CachedOrFallbackModels;
         }
 
         await ModelsLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (!forceRefresh && _cachedModels is { Count: > 0 })
+            if (!forceRefresh && !IsModelsCacheStale && _cachedModels is { Items.Count: > 0 })
             {
-                return _cachedModels;
+                return _cachedModels.Items;
             }
 
             var (exitCode, stdout, _) = await RunProcessAsync(["models"], ct).ConfigureAwait(false);
             if (exitCode != 0 || string.IsNullOrWhiteSpace(stdout))
             {
-                return FallbackModels;
+                return CachedOrFallbackModels;
             }
 
             var parsed = new List<AgyModelOption>();
@@ -336,15 +355,16 @@ internal static partial class AgyCliService
 
             if (parsed.Count > 0)
             {
-                _cachedModels = parsed;
+                _cachedModels = new AgyModelsCache(parsed, DateTime.Now);
+                SaveCache(ModelsCachePath, _cachedModels);
                 return parsed;
             }
 
-            return FallbackModels;
+            return CachedOrFallbackModels;
         }
         catch
         {
-            return FallbackModels;
+            return CachedOrFallbackModels;
         }
         finally
         {
@@ -766,6 +786,17 @@ internal static partial class AgyCliService
         catch
         {
         }
+
+        try
+        {
+            if (File.Exists(ModelsCachePath))
+            {
+                _cachedModels = JsonSerializer.Deserialize<AgyModelsCache>(File.ReadAllText(ModelsCachePath));
+            }
+        }
+        catch
+        {
+        }
     }
 
     private static void SaveCache<T>(string path, T value)
@@ -819,7 +850,7 @@ internal static partial class AgyCliService
     {
         const int width = 8;
         var filled = (int)Math.Round(fraction * width);
-        return new string('━', filled) + new string('─', width - filled);
+        return new string('●', filled) + new string('○', width - filled);
     }
 
     private static string FormatSpan(TimeSpan span)

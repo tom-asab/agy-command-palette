@@ -5,7 +5,7 @@ namespace AgyCliCompanion.Pages;
 
 internal sealed partial class ModelPickerPage : ListPage
 {
-    private bool _refreshStarted;
+    private bool _loading;
 
     public ModelPickerPage()
     {
@@ -17,10 +17,9 @@ internal sealed partial class ModelPickerPage : ListPage
 
     public override IListItem[] GetItems()
     {
-        if (!_refreshStarted)
+        if (AgyCliService.IsModelsCacheStale && !_loading)
         {
-            _refreshStarted = true;
-            _ = LoadDynamicModelsAsync();
+            _ = LoadDynamicModelsAsync(forceRefresh: false);
         }
 
         var defaultName = AgyCliService.DefaultAgyModelName;
@@ -61,19 +60,38 @@ internal sealed partial class ModelPickerPage : ListPage
             });
         }
 
+        items.Add(new ListItem(new AnonymousCommand(() => _ = LoadDynamicModelsAsync(forceRefresh: true))
+        {
+            Name = "Refresh models",
+            Icon = AgyIcons.Refresh,
+            Result = CommandResult.KeepOpen(),
+        })
+        {
+            Title = "Refresh model list",
+            Subtitle = "Query latest available models from agy models",
+            Icon = AgyIcons.Refresh,
+        });
+
         return [.. items];
     }
 
-    private async Task LoadDynamicModelsAsync()
+    private async Task LoadDynamicModelsAsync(bool forceRefresh)
     {
+        if (_loading)
+        {
+            return;
+        }
+
+        _loading = true;
         IsLoading = true;
         try
         {
-            await AgyCliService.GetAvailableModelsAsync(forceRefresh: false).ConfigureAwait(false);
+            await AgyCliService.GetAvailableModelsAsync(forceRefresh).ConfigureAwait(false);
         }
         finally
         {
             IsLoading = false;
+            _loading = false;
             RaiseItemsChanged();
         }
     }

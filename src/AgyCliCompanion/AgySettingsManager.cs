@@ -6,24 +6,8 @@ internal sealed class AgySettingsManager : JsonSettingsManager
 {
     private const string CliDefaultValue = "cli-default";
 
-    private static readonly List<ChoiceSetSetting.Choice> ModelChoices =
-    [
-        new("CLI Default (from agy settings)", CliDefaultValue),
-        new("Gemini Helium (Low)", "gemini-helium-low"),
-        new("Gemini Helium (Medium)", "gemini-helium-medium"),
-        new("Gemini Helium (High)", "gemini-helium-high"),
-        new("Gemini Neon (Medium)", "gemini-4-neon-medium"),
-        new("Gemini Neon (High)", "gemini-4-neon-high"),
-        new("Gemini Carbon (High)", "gemini-4-carbon-high"),
-        new("Claude Sonnet 5.5 (Medium)", "claude-sonnet-5-5-medium"),
-        new("Claude Opus 5.5 (Medium)", "claude-opus-5-5-medium"),
-    ];
-
-    private readonly ChoiceSetSetting _defaultModel = new(
-        "defaultModel",
-        "Default Model",
-        "Default model used for inline prompts in Command Palette (does not modify your terminal agy settings)",
-        ModelChoices);
+    private readonly List<ChoiceSetSetting.Choice> _modelChoices;
+    private readonly ChoiceSetSetting _defaultModel;
 
     private readonly TextSetting _customModelId = new(
         "customModelId",
@@ -36,6 +20,13 @@ internal sealed class AgySettingsManager : JsonSettingsManager
 
     public AgySettingsManager()
     {
+        _modelChoices = BuildModelChoices();
+        _defaultModel = new ChoiceSetSetting(
+            "defaultModel",
+            "Default Model",
+            "Default model used for inline prompts in Command Palette (does not modify your terminal agy settings)",
+            _modelChoices);
+
         var dir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AgyCliCompanion");
@@ -55,6 +46,25 @@ internal sealed class AgySettingsManager : JsonSettingsManager
         };
     }
 
+    private static List<ChoiceSetSetting.Choice> BuildModelChoices()
+    {
+        var list = new List<ChoiceSetSetting.Choice>
+        {
+            new("CLI Default (from agy settings)", CliDefaultValue),
+        };
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { CliDefaultValue };
+        foreach (var model in AgyCliService.CachedOrFallbackModels)
+        {
+            if (seen.Add(model.Id))
+            {
+                list.Add(new ChoiceSetSetting.Choice(model.Label, model.Id));
+            }
+        }
+
+        return list;
+    }
+
     public void ApplyToService()
     {
         var custom = _customModelId.Value?.Trim();
@@ -71,7 +81,7 @@ internal sealed class AgySettingsManager : JsonSettingsManager
             return;
         }
 
-        var match = ModelChoices.FirstOrDefault(c => string.Equals(c.Value, selected, StringComparison.OrdinalIgnoreCase));
+        var match = _modelChoices.FirstOrDefault(c => string.Equals(c.Value, selected, StringComparison.OrdinalIgnoreCase));
         AgyCliService.SetSelectedModel(selected, match?.Title ?? selected);
     }
 }
