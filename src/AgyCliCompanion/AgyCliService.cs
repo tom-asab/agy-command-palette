@@ -186,7 +186,7 @@ internal static partial class AgyCliService
         get
         {
             EnsureDiskCacheLoaded();
-            return _cachedModels is null || _cachedModels.Items.Count == 0 || (DateTime.Now - _cachedModels.FetchedAt).TotalHours >= 24;
+            return _cachedModels is null || _cachedModels.Items.Count == 0 || (DateTime.Now - _cachedModels.FetchedAt).TotalHours >= 72;
         }
     }
 
