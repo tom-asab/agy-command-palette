@@ -1,15 +1,31 @@
-# AGY CLI Companion (Unofficial) for PowerToys Command Palette
+<div align="center">
+  <img src="src/AgyCliCompanion/Assets/AppIcon.png" alt="AGY CLI Companion Icon" width="96" height="96" />
+  <h1>AGY CLI Companion (Unofficial)</h1>
+  <p><strong>Bring your local <code>agy</code> CLI straight into Microsoft PowerToys Command Palette.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
+    <img src="https://img.shields.io/badge/PowerToys-Command%20Palette-60CDFF?style=flat-square" alt="PowerToys Command Palette" />
+    <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet" alt=".NET 10" />
+    <img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License" />
+  </p>
+</div>
 
 > **Disclaimer:** This is an independent, unofficial community extension for **Microsoft PowerToys Command Palette**. It is **not affiliated with, endorsed by, or sponsored by Google**. It does not bundle `agy.exe` or bypass authentication; it invokes your own locally installed, unmodified official Antigravity CLI (`agy`) via its documented CLI flags.
 
-Bring your local `agy` CLI straight into **PowerToys Command Palette** (`Win + Alt + Space`): run quick inline prompts with Markdown answers, check 5-hour and weekly quota at a glance, browse/delete saved conversations, and jump into Windows Terminal in one click.
+## Screenshots
+
+| Main Menu (`AGY`) | Inline Markdown Answers |
+| :---: | :---: |
+| ![Main Menu](docs/screenshots/main-menu.png) | ![Inline Response](docs/screenshots/inline-response.png) |
+| **Compact Quota Monitor (`AGY Quota`)** | **Conversation History Manager** |
+| ![Quota Monitor](docs/screenshots/quota.png) | ![Conversations](docs/screenshots/conversations.png) |
 
 ## Features
 - **Inline Quick Prompts (`AGY`):** Type a prompt directly in Command Palette and read clean Markdown answers with elapsed time and token counts.
 - **Multi-Turn Follow-Ups:** Continue chatting inline while keeping the previous conversation visible in the side panel, or hand off to Windows Terminal (`Open in Terminal`) in one action.
 - **Auto-Cleaning Ephemeral Chats:** Quick chats started in Command Palette are automatically cleaned up on exit (`agy conversations clean -y <id>`) unless you choose **Open in Terminal** (existing chats from history are never auto-deleted). A manual **Clear Chat** action is also available.
-- **Dynamic Model Selector & Native PowerToys Settings:** Discovers eligible models from `agy models`, displays the active model on every prompt, and lets you configure your default model directly in **Command Palette Settings → Extensions → AGY CLI Companion** (without modifying your terminal `agy` `settings.json`).
-- **Compact Quota View (`AGY Quota`):** Native zero-scroll list with color-coded availability badges and live summary in the command subtitle, backed by local disk caching (zero background timers or polling).
+- **Dynamic Model Selector & Native PowerToys Settings:** Discovers eligible models from `agy models` on demand (72-hour local cache, zero background polling), displays the active model on every prompt, and lets you configure your default model directly in **Command Palette Settings → Extensions → AGY CLI Companion** without modifying your terminal `agy` `settings.json`.
+- **Compact Quota View (`AGY Quota`):** Native zero-scroll list with color-coded availability pills and live summary in the command subtitle, backed by local disk caching (zero background timers).
 - **Conversation Manager:** Search saved conversations (newest first), open in Windows Terminal, follow up inline, copy ID, or delete with confirmation (`Ctrl + Delete`).
 
 ## Prerequisites
