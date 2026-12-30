@@ -48,6 +48,31 @@
 
 To uninstall later, run `.\uninstall.ps1` (or `Get-AppxPackage *AgyCliCompanion* | Remove-AppxPackage`).
 
+## Installing with an AI Agent
+If you use **AGY**, Claude Code, Codex, or another coding agent on Windows, you can ask it to install this extension automatically using the prompt below:
+
+> Install `tom-asab/agy-command-palette` for PowerToys Command Palette from GitHub Releases. Follow the "Agent Installation Protocol" in its README.
+
+### Agent Installation Protocol
+1. **Verify prerequisites:** Confirm `agy.exe` is installed (`Get-Command agy`) and PowerToys Command Palette is present (`Get-AppxPackage Microsoft.CommandPalette*`).
+2. **Check Windows Developer Mode:**
+   ```powershell
+   (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense
+   ```
+3. **If Developer Mode is enabled (`1`) — fast path (no .NET SDK, no UAC):**
+   - Download `AgyCliCompanion-x64-portable.zip` from the latest GitHub Release (`https://github.com/tom-asab/agy-command-palette/releases/latest`).
+   - Extract to a permanent path such as `$env:LOCALAPPDATA\AgyCliCompanion`.
+   - Register the package:
+     ```powershell
+     Add-AppxPackage -Register "$env:LOCALAPPDATA\AgyCliCompanion\AppxManifest.xml" -ForceApplicationShutdown
+     ```
+4. **If Developer Mode is disabled (`0` or unset) — self-signed MSIX path:**
+   - Clone `https://github.com/tom-asab/agy-command-palette` to a temporary directory (requires .NET 10 SDK — can be downloaded portably with `dotnet-install.ps1 -Channel 10.0`).
+   - Run `.\scripts\build-msix.ps1 -Architecture x64 -SelfSign`.
+   - Import the generated `cert\LocalDev.cer` into `Cert:\LocalMachine\TrustedPeople` (requires one user-approved UAC prompt: `Start-Process certutil.exe -ArgumentList '-addstore','TrustedPeople',"<cerPath>" -Verb RunAs -Wait`).
+   - Install `out\AgyCliCompanion-x64.msix` with `Add-AppxPackage -Path <msixPath> -ForceApplicationShutdown`, then delete the temporary build directory.
+5. **Verify:** Confirm `Get-AppxPackage *AgyCliCompanion*` shows `Status : Ok` and `AgyCliCompanion` loads in PowerToys Command Palette (`Win + Alt + Space` → `AGY`).
+
 ## Building from Source
 Requires the **.NET 10 SDK** on Windows (no full Visual Studio installation required).
 
