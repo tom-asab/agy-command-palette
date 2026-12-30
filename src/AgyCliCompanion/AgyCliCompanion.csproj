@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AgyCliCompanion</RootNamespace>
+    <AssemblyName>AgyCliCompanion</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <WindowsSdkPackageVersion>10.0.26100.68-preview</WindowsSdkPackageVersion>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <Platforms>x64;ARM64</Platforms>
+    <PlatformTarget>$(Platform)</PlatformTarget>
+
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- Allow building without a full system Windows SDK install by pointing CsWinRT to the restored NuGet metadata -->
+  <Target Name="ResolveNuGetCsWinRTWindowsMetadata" BeforeTargets="CsWinRTPrepareProjection;CsWinRTGenerateProjection">
+    <PropertyGroup>
+      <_NuGetRootDir Condition="'$(NuGetPackageRoot)' != ''">$(NuGetPackageRoot)</_NuGetRootDir>
+      <_NuGetRootDir Condition="'$(_NuGetRootDir)' == '' and '$(NUGET_PACKAGES)' != ''">$(NUGET_PACKAGES)</_NuGetRootDir>
+      <_NuGetWinMdDir Condition="'$(_NuGetRootDir)' != ''">$([System.IO.Path]::Combine('$(_NuGetRootDir)', 'microsoft.windows.sdk.net.ref', '$(WindowsSdkPackageVersion)', 'winmd'))</_NuGetWinMdDir>
+      <CsWinRTWindowsMetadata Condition="'$(_NuGetWinMdDir)' != '' and Exists('$(_NuGetWinMdDir)')">"$(_NuGetWinMdDir)"</CsWinRTWindowsMetadata>
+    </PropertyGroup>
+  </Target>
+
+  <ItemGroup>
+    <Content Include="Assets\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CommandPalette.Extensions" Version="0.12.260812002" />
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
+    <PackageReference Include="Shmuelie.WinRTServer" Version="2.1.1" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9169">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.251221100">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,29 @@
+# .NET build outputs
+bin/
+obj/
+publish/
+msix-stage/
+out/
+*.user
+*.suo
+*.cache
+
+# Packaging & signing secrets (NEVER commit private keys or certs!)
+*.msix
+*.msixbundle
+*.msixupload
+*.appx
+*.appxbundle
+*.pfx
+*.cer
+*.p12
+*.snk
+cert/
+
+# IDE & OS files
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
