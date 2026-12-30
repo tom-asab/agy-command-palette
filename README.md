@@ -34,14 +34,28 @@
 3. The official **Antigravity CLI (`agy`)** installed and signed in on your machine.
 4. *(Recommended)* Windows Terminal (`wt.exe`) for opening interactive terminal sessions.
 
+## Installation (Prebuilt — No .NET SDK Required)
+> Requires **Windows Developer Mode** enabled (*Settings → System → For developers → Developer Mode*). No certificates or admin UAC prompt required.
+
+1. Download **`AgyCliCompanion-x64-portable.zip`** from the [latest Release](https://github.com/tom-asab/agy-command-palette/releases/latest).
+2. Extract the ZIP to a permanent folder (e.g., `C:\Tools\AgyCliCompanion`) — keep this folder after registering.
+3. Open PowerShell inside that folder and run:
+   ```powershell
+   .\install.ps1
+   ```
+   *(Or directly: `Add-AppxPackage -Register .\AppxManifest.xml`)*
+4. Open PowerToys Command Palette (`Win + Alt + Space`) and search for **`AGY`** or **`AGY Quota`**.
+
+To uninstall later, run `.\uninstall.ps1` (or `Get-AppxPackage *AgyCliCompanion* | Remove-AppxPackage`).
+
 ## Building from Source
 Requires the **.NET 10 SDK** on Windows (no full Visual Studio installation required).
 
 ```powershell
-# Build and pack an unsigned MSIX (for Microsoft Store upload)
+# Build portable ZIP + unsigned MSIX
 .\scripts\build-msix.ps1 -Architecture x64
 
-# Or build and self-sign for local sideloading
+# Or build and self-sign an MSIX for sideloading without Developer Mode
 .\scripts\build-msix.ps1 -Architecture x64 -SelfSign
 ```
 

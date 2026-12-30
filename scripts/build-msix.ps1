@@ -59,6 +59,32 @@ if (-not $makeappx) {
 $msixPath = Join-Path $outDir "AgyCliCompanion-$Architecture.msix"
 & $makeappx pack /o /d $stageDir /p $msixPath
 
+# Also create a portable prebuilt ZIP ready for Developer Mode registration (Add-AppxPackage -Register)
+$portableStage = Join-Path $repoRoot "msix-stage\$Architecture-portable"
+if (Test-Path $portableStage) { Remove-Item $portableStage -Recurse -Force }
+Copy-Item $stageDir $portableStage -Recurse -Force
+
+@'
+$ErrorActionPreference = "Stop"
+$manifest = Join-Path $PSScriptRoot "AppxManifest.xml"
+Write-Host "Registering AGY CLI Companion from $PSScriptRoot ..."
+Add-AppxPackage -Register $manifest -ForceApplicationShutdown
+Write-Host "Done! Open PowerToys Command Palette and search for 'AGY' or 'AGY Quota'."
+Write-Host "Keep this folder in place while the extension is installed."
+'@ | Set-Content -Path (Join-Path $portableStage "install.ps1") -Encoding UTF8
+
+@'
+$ErrorActionPreference = "Stop"
+Get-AppxPackage "*AgyCliCompanion*" | Remove-AppxPackage
+Write-Host "AGY CLI Companion uninstalled."
+'@ | Set-Content -Path (Join-Path $portableStage "uninstall.ps1") -Encoding UTF8
+
+$zipPath = Join-Path $outDir "AgyCliCompanion-$Architecture-portable.zip"
+if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($portableStage, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+Write-Host "Portable ZIP created: $zipPath"
+
 if ($SelfSign) {
     if (-not $signtool) { throw "signtool.exe not found." }
     $certDir = Join-Path $repoRoot "cert"

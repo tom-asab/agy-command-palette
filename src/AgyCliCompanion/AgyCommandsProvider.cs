@@ -7,7 +7,7 @@ namespace AgyCliCompanion;
 public sealed partial class AgyCommandsProvider : CommandProvider
 {
     private readonly ICommandItem[] _topLevelCommands;
-    private readonly CommandItem _quotaItem;
+    private readonly IFallbackCommandItem[] _fallbackCommands;
     private readonly AgySettingsManager _settingsManager = new();
 
     public AgyCommandsProvider()
@@ -19,21 +19,6 @@ public sealed partial class AgyCommandsProvider : CommandProvider
 
         var usagePage = new UsagePage();
 
-        _quotaItem = new CommandItem(usagePage)
-        {
-            Title = "AGY Quota",
-            Subtitle = AgyCliService.CachedUsage?.CompactSubtitle ?? "Check 5-hour and weekly quota",
-            Icon = AgyIcons.Quota,
-        };
-
-        AgyCliService.UsageUpdated += result =>
-        {
-            if (result.Success && !string.IsNullOrWhiteSpace(result.CompactSubtitle))
-            {
-                _quotaItem.Subtitle = result.CompactSubtitle;
-            }
-        };
-
         _topLevelCommands =
         [
             new CommandItem(new AgyMainPage(usagePage))
@@ -42,8 +27,9 @@ public sealed partial class AgyCommandsProvider : CommandProvider
                 Subtitle = "Unofficial companion for AGY CLI",
                 Icon = AgyIcons.Logo,
             },
-            _quotaItem,
         ];
+
+        _fallbackCommands = [new QuotaFallbackItem(usagePage)];
 
         AgyCliService.RefreshUsageIfStaleInBackground(TimeSpan.FromMinutes(3));
     }
@@ -54,5 +40,53 @@ public sealed partial class AgyCommandsProvider : CommandProvider
         return _topLevelCommands;
     }
 
-    public override IFallbackCommandItem[] FallbackCommands() => [];
+    public override IFallbackCommandItem[] FallbackCommands() => _fallbackCommands;
+}
+
+internal sealed partial class QuotaFallbackItem : FallbackCommandItem
+{
+    private static readonly string[] Triggers = ["quota", "usage", "limits", "cuota", "agy"];
+    private readonly UsagePage _usagePage;
+
+    public QuotaFallbackItem(UsagePage usagePage)
+        : base(usagePage, "AGY Quota", "agy.fallback.quota")
+    {
+        _usagePage = usagePage;
+        Title = string.Empty;
+        Subtitle = string.Empty;
+        Icon = AgyIcons.Quota;
+
+        AgyCliService.UsageUpdated += _ =>
+        {
+            if (!string.IsNullOrEmpty(Title))
+            {
+                Subtitle = AgyCliService.CachedUsage?.CompactSubtitle ?? "Check 5-hour and weekly quota";
+            }
+        };
+    }
+
+    public override void UpdateQuery(string query)
+    {
+        var trimmed = query?.Trim() ?? string.Empty;
+        if (trimmed.Length < 2)
+        {
+            Title = string.Empty;
+            Subtitle = string.Empty;
+            return;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        var matches = Triggers.Any(t => t.StartsWith(lower, StringComparison.Ordinal) || lower.StartsWith(t, StringComparison.Ordinal));
+        if (!matches)
+        {
+            Title = string.Empty;
+            Subtitle = string.Empty;
+            return;
+        }
+
+        AgyCliService.RefreshUsageIfStaleInBackground(TimeSpan.FromMinutes(3));
+        Title = "AGY Quota";
+        Subtitle = AgyCliService.CachedUsage?.CompactSubtitle ?? "Check 5-hour and weekly quota";
+        Command = _usagePage;
+    }
 }

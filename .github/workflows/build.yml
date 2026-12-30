@@ -31,11 +31,13 @@ jobs:
         shell: pwsh
         run: .\scripts\build-msix.ps1 -Architecture ${{ matrix.arch }}
 
-      - name: Upload MSIX Artifact
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: AgyCliCompanion-${{ matrix.arch }}
-          path: out/*.msix
+          path: |
+            out/*.msix
+            out/*-portable.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -51,5 +53,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*.msix
+          files: |
+            artifacts/*.msix
+            artifacts/*-portable.zip
           generate_release_notes: true
